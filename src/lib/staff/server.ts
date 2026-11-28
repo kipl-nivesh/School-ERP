@@ -161,8 +161,7 @@ export async function getStaffAccess(target?: StaffRole): Promise<Extract<StaffR
   return getCachedStaffAccess(target);
 }
 
-/** Only Student administration opts into fresh native Admin credentials here. */
-export async function getStudentAdminAccess(): Promise<Extract<StaffResolution, { kind: 'authorized' }> | null> {
+export async function getFreshAdminAccess(): Promise<Extract<StaffResolution, { kind: 'authorized' }> | null> {
   try {
     const result = await loadStaffResolution(await staffClient(), 'admin', true);
     return result.kind === 'authorized' && evaluateDashboardAccess(result.context, 'admin', Date.now()).allowed ? result : null;
@@ -170,6 +169,8 @@ export async function getStudentAdminAccess(): Promise<Extract<StaffResolution, 
     return null;
   }
 }
+
+export const getStudentAdminAccess = getFreshAdminAccess;
 
 // Share an authorization snapshot only within one Accountant server render.
 // Server Actions continue to load fresh evidence through getStaffAccess.

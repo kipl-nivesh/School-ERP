@@ -10,6 +10,8 @@ import { readStudentDirectory } from '@/lib/services/student-directory';
 import { StudentDirectory } from './student-directory';
 import { readStaffDirectory } from '@/lib/services/staff-directory';
 import { StaffDirectory } from './staff-directory';
+import { AdditionalAdmins } from './additional-admins';
+import { readAdditionalAdmins } from '@/app/staff/additional-admin-actions';
 import { StaffExpenseDrafts } from './staff-expense-drafts';
 import { AcademicWorkspace } from './academic-management';
 import { readAcademicOptions, readAcademicPage, readAssignmentStaffOptions } from '@/lib/services/academic-directory';
@@ -95,7 +97,11 @@ async function LiveStudentDirectory() {
 }
 
 async function LiveStaffDirectory() {
-  return <StaffDirectory initial={await readStaffDirectory()} />;
+  const [staff, admins] = await Promise.all([readStaffDirectory(), readAdditionalAdmins()]);
+  return <>
+    <StaffDirectory initial={staff} />
+    {admins && <AdditionalAdmins directory={admins} />}
+  </>;
 }
 
 async function StudentAdmissionRegistration({ requestId }: { requestId: string }) {

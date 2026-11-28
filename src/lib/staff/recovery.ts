@@ -9,7 +9,7 @@ export function recoveryOrigin(value: string | undefined, production: boolean): 
   } catch { return null; }
 }
 export interface RecoveryDependencies {
-  exchange(code: string): Promise<{ userId: string | null; recovery: boolean }>;
+  recoveryIdentity(): Promise<string | null>;
   confirmedUser(): Promise<string | null>;
   staffScope(): Promise<{ requiresMfa: boolean } | null>;
   factors(): Promise<readonly { id: string; type: string; verified: boolean }[]>;
@@ -17,23 +17,28 @@ export interface RecoveryDependencies {
   updatePassword(password: string): Promise<boolean>;
   signOut(scope: 'local' | 'global'): Promise<boolean>;
 }
-/** A current session alone is insufficient: every attempt redeems a fresh PKCE recovery code. */
-export async function completeRecovery(input: { code: string; password: string; confirmation: string; totp: string }, deps: RecoveryDependencies) {
-  if (!/^[a-zA-Z0-9_-]{16,256}$/.test(input.code) || input.password.length < 12 || input.password.length > 1024 ||
+/** Require signed native recovery evidence from the dedicated browser session. */
+export async function completeRecovery(input: { password: string; confirmation: string; totp: string }, deps: RecoveryDependencies) {
+  if (input.password.length < 12 || input.password.length > 1024 ||
     /[\x00\r\n]/.test(input.password) || input.password !== input.confirmation) return { ok: false, message: RECOVERY_FAILURE };
-  let exchanged = false;
+  let recoverySession = false;
+  let retryMfa = false;
   let updated = false;
   try {
-    exchanged = true;
-    const evidence = await deps.exchange(input.code);
-    if (!evidence.recovery || !evidence.userId || await deps.confirmedUser() !== evidence.userId) return { ok: false, message: RECOVERY_FAILURE };
+    const identity = await deps.recoveryIdentity();
+    recoverySession = !!identity;
+    if (!identity || await deps.confirmedUser() !== identity) return { ok: false, message: RECOVERY_FAILURE };
     const scope = await deps.staffScope();
     if (!scope) return { ok: false, message: RECOVERY_FAILURE };
     const verified = (await deps.factors()).filter(f => f.verified);
     if (scope.requiresMfa && !verified.length) return { ok: false, message: RECOVERY_FAILURE };
     if (verified.length) {
       const factor = verified.find(f => f.type === 'totp');
-      if (!factor || !/^[0-9]{6}$/.test(input.totp) || !await deps.verifyFactor(factor.id, input.totp)) return { ok: false, message: RECOVERY_FAILURE };
+      if (!factor) return { ok: false, message: RECOVERY_FAILURE };
+      if (!/^[0-9]{6}$/.test(input.totp) || !await deps.verifyFactor(factor.id, input.totp)) {
+        retryMfa = true;
+        return { ok: false, message: 'Enter a current authenticator code and try again.' };
+      }
     }
     if (!await deps.updatePassword(input.password)) return { ok: false, message: RECOVERY_FAILURE };
     updated = true;
@@ -42,6 +47,6 @@ export async function completeRecovery(input: { code: string; password: string; 
   } catch {
     return { ok: false, message: updated ? 'Password changed, but session revocation could not be confirmed. Contact your administrator.' : RECOVERY_FAILURE };
   } finally {
-    if (exchanged) { try { await deps.signOut('local'); } catch { /* Never report a provider error detail. */ } }
+    if (recoverySession && !retryMfa) { try { await deps.signOut('local'); } catch { /* Never report a provider error detail. */ } }
   }
 }

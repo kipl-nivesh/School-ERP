@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState, useEffect, useState } from 'react';
+import { useActionState, useState } from 'react';
 import { ArrowRight, KeyRound, LockKeyhole, Mail, ShieldAlert } from 'lucide-react';
 import { AuthShell } from '@/components/auth/auth-shell';
 import {
@@ -15,14 +15,10 @@ import {
 import shellStyles from '@/components/auth/auth-shell.module.css';
 import { finishRecovery, requestRecovery } from './actions';
 
-export function RecoveryForm({ code }: { readonly code: string }) {
+export function RecoveryForm({ recovery, expired }: { readonly recovery: boolean; readonly expired: boolean }) {
   const [requested, request, requesting] = useActionState(requestRecovery, { ok: false, message: '' });
   const [finished, finish, finishing] = useActionState(finishRecovery, { ok: false, message: '' });
   const [password, setPassword] = useState('');
-
-  useEffect(() => {
-    if (code) window.history.replaceState(null, '', '/login/staff/recover');
-  }, [code]);
 
   return (
     <AuthShell
@@ -40,9 +36,9 @@ export function RecoveryForm({ code }: { readonly code: string }) {
       backHref="/login/staff"
       backLabel="Staff sign-in"
       kicker="ACCOUNT RECOVERY"
-      title={code ? 'Set a new password' : 'Recover your staff account'}
+      title={recovery ? 'Set a new password' : 'Recover your staff account'}
       subtitle={
-        code
+        recovery
           ? 'Choose a strong password (12+ characters) and enter your authenticator code if enrolled.'
           : 'Enter your school email address to receive a recovery link.'
       }
@@ -57,7 +53,8 @@ export function RecoveryForm({ code }: { readonly code: string }) {
       }
     >
       <div className={shellStyles.formStack}>
-        {!code ? (
+        {expired && <AuthAlert variant="error">Open a fresh recovery link in the same browser where you requested it.</AuthAlert>}
+        {!recovery ? (
           <form action={request} className={shellStyles.formStack} aria-busy={requesting}>
             <AuthField id="recover-email" label="School email">
               <AuthInput
@@ -86,8 +83,6 @@ export function RecoveryForm({ code }: { readonly code: string }) {
           </form>
         ) : (
           <form action={finish} className={shellStyles.formStack} aria-busy={finishing}>
-            <input type="hidden" name="code" value={code} />
-
             <AuthField id="recover-password" label="New password (at least 12 characters)">
               <AuthPasswordInput
                 id="recover-password"
