@@ -24,7 +24,7 @@ import {
   AuthPasswordInput,
 } from '@/components/auth/auth-primitives';
 import shellStyles from '@/components/auth/auth-shell.module.css';
-import { staffAction, logoutStaff } from './actions';
+import { staffAction, verifyStaffMfa, logoutStaff } from './actions';
 
 const ROLE_CONFIG: Record<
   StaffRole,
@@ -84,11 +84,15 @@ export function StaffLoginForm({
   readonly notice?: string;
   readonly initialRole?: StaffRole;
 }) {
-  const [state, action, pending] = useActionState(staffAction, INITIAL_STAFF_STATE);
+  const [state, action, signingIn] = useActionState(staffAction, INITIAL_STAFF_STATE);
+  const [verification, verifyAction, verifying] = useActionState(verifyStaffMfa, INITIAL_STAFF_STATE);
   const [role, setRole] = useState<StaffRole>(initialRole);
   const activeConfig = ROLE_CONFIG[role];
   const RoleIcon = activeConfig.icon;
   const isMfaPhase = state.phase === 'mfa';
+  const isVerifyingFactor = isMfaPhase && !!state.factorId;
+  const pending = signingIn || verifying;
+  const feedback = isVerifyingFactor && verification.phase !== 'idle' ? verification : state;
 
   return (
     <AuthShell
@@ -150,7 +154,7 @@ export function StaffLoginForm({
           </AuthAlert>
         )}
 
-        <form action={requestsEnabled ? action : undefined} className={shellStyles.formStack} aria-busy={pending}>
+        <form action={requestsEnabled ? (isVerifyingFactor ? verifyAction : action) : undefined} className={shellStyles.formStack} aria-busy={pending}>
           <input type="hidden" name="role" value={role} />
           <input type="hidden" name="next" value={`/staff/${role}`} />
 
@@ -257,8 +261,6 @@ export function StaffLoginForm({
               {state.factorId ? (
                 <>
                   <input name="factorId" type="hidden" value={state.factorId} />
-                  {state.qrDataUri && <input name="qrDataUri" type="hidden" value={state.qrDataUri} />}
-                  {state.secret && <input name="secret" type="hidden" value={state.secret} />}
 
                   <AuthField id="staff-code" label="6-digit authenticator code">
                     <AuthInput
@@ -311,9 +313,12 @@ export function StaffLoginForm({
             </>
           )}
 
-          {state.message && (
-            <AuthAlert variant={state.phase === 'error' || state.mfaError ? 'error' : 'info'}>
-              {state.message}
+          {feedback.message && (
+            <AuthAlert variant={feedback.phase === 'error' || feedback.mfaError ? 'error' : 'info'}>
+              {feedback.message}
+              {isVerifyingFactor && verification.phase === 'error' && (
+                <p><a href={`/login/staff?role=${role}`}>Start sign-in again</a></p>
+              )}
             </AuthAlert>
           )}
         </form>

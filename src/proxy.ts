@@ -27,4 +27,4 @@ export async function proxy(request: NextRequest) {
   try { await client.auth.getClaims(); } catch { /* No authority granted; page/DAL fails closed. */ }
   return response;
 }
-export const config = { matcher: ['/staff/:path*', '/login/staff/:path*', '/invite', '/student/:path*', '/parent/:path*', '/login/parent/:path*'] };
+export const config = { matcher: ['/staff/:path*', '/login/staff/:path*', '/invite/:path*', '/student/:path*', '/parent/:path*', '/login/parent/:path*'] };

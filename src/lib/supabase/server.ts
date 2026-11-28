@@ -5,13 +5,17 @@ import { cookies } from 'next/headers';
 import { requireSupabasePublicConfiguration } from './config';
 
 /** Request-scoped factory. Enable writes only inside a response-capable Server Action/Route Handler. */
-export async function createServerSupabaseClient(options: { cookieWrites?: 'read-only' | 'allowed'; httpOnlyCookies?: boolean } = {}) {
+export async function createServerSupabaseClient(options: { cookieWrites?: 'read-only' | 'allowed'; httpOnlyCookies?: boolean; staffRecovery?: boolean } = {}) {
   const { url, publishableKey } = requireSupabasePublicConfiguration();
   const origin = new URL(url).origin;
   const cookieStore = await cookies();
   const isSecure = process.env.NODE_ENV === 'production' && process.env.COOKIE_SECURE !== 'false';
   return createServerClient(url, publishableKey, {
-    ...(options.httpOnlyCookies ? { cookieOptions: { httpOnly: true, secure: isSecure, sameSite: 'lax' as const, path: '/' } } : {}),
+    ...(options.httpOnlyCookies || options.staffRecovery ? {
+      cookieOptions: { httpOnly: true, secure: isSecure, sameSite: 'lax' as const,
+        ...(options.staffRecovery ? { name: 'brightcamp-staff-recovery', path: '/login/staff/recover' } : { path: '/' }) },
+    } : {}),
+    ...(options.staffRecovery ? { auth: { experimental: { appendPkceFlowIdToRedirects: true } } } : {}),
     cookies: {
       getAll: () => cookieStore.getAll(),
       setAll: (updates) => {

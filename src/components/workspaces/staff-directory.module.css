@@ -5,6 +5,35 @@
   width: 100%;
 }
 
+.adminAccounts, .adminButtons, .adminPermissions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.adminAccounts {
+  flex-direction: column;
+  padding: 0;
+  list-style: none;
+}
+
+.adminAccount, .adminInvitation {
+  padding: 20px;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.adminInvitation {
+  width: min(100% - 32px, 480px);
+  margin: 48px auto;
+}
+
+.adminPermissions > p {
+  flex-basis: 100%;
+  margin: 0;
+}
+
 .headerRow {
   display: flex;
   justify-content: space-between;

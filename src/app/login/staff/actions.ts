@@ -4,7 +4,7 @@ import { getSupabasePublicConfiguration } from '@/lib/supabase/config';
 import { staffClient, staffRequestsEnabled, loadStaffResolution, readStaffSchoolChoices } from '@/lib/staff/server';
 import { GENERIC_STAFF_ERROR, STAFF_PENDING_MESSAGE, isStaffRole, performStaffLogin, safeStaffDestination } from '@/lib/staff/contracts';
 import type { StaffActionState } from '@/lib/staff/contracts';
-import { isTotpSetupSecret, normalizeTotpQr, parseTotpSetup } from '@/lib/staff/mfa-setup';
+import { parseTotpSetup } from '@/lib/staff/mfa-setup';
 
 const STAFF_REAUTHENTICATION: StaffActionState = {
   phase: 'error',
@@ -110,8 +110,6 @@ export async function verifyStaffMfa(_previous: StaffActionState, form: FormData
   const role = form.get('role'), factorId = form.get('factorId'), code = form.get('code');
   if (!isStaffRole(role) || typeof factorId !== 'string' || factorId.length > 128 || typeof code !== 'string' || code.length !== 6 || !/^[0-9]{6}$/.test(code)) return { phase: 'error', message: GENERIC_STAFF_ERROR };
   let destination: string | null = null;
-  const qrDataUri = form.get('qrDataUri')?.toString();
-  const secret = form.get('secret')?.toString();
   try {
     const client = await staffClient(true);
     const resolution = await loadStaffResolution(client, role);
@@ -127,8 +125,6 @@ export async function verifyStaffMfa(_previous: StaffActionState, form: FormData
         phase: 'mfa',
         message: 'Invalid authenticator code. Please check your app and try again.',
         factorId,
-        qrDataUri: normalizeTotpQr(qrDataUri),
-        secret: isTotpSetupSecret(secret) ? secret : undefined,
       };
     }
     let access = await loadStaffResolution(client, role);

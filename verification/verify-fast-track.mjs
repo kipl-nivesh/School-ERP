@@ -76,11 +76,11 @@ test('migration contract: contact draft never grants guardian access',()=>{
 });
 // SQL string assertions are review checks, NOT PostgreSQL execution or RLS proof.
 const { completeRecovery, recoveryOrigin } = load('src/lib/staff/recovery.ts');
-const recoveryInput = { code:'synthetic-recovery-code',password:'Fictional-password-123',confirmation:'Fictional-password-123',totp:'123456' };
+const recoveryInput = { password:'Fictional-password-123',confirmation:'Fictional-password-123',totp:'123456' };
 function recoveryDeps(overrides={}) {
   const calls=[];
   return { calls, deps:{
-    exchange:async()=>{calls.push('exchange');return {userId:'fixture',recovery:true};},
+    recoveryIdentity:async()=>{calls.push('recovery-identity');return 'fixture';},
     confirmedUser:async()=> 'fixture',staffScope:async()=>({requiresMfa:false}),factors:async()=>[],
     verifyFactor:async()=>{calls.push('mfa');return true;},
     updatePassword:async()=>{calls.push('update');return true;},
@@ -89,26 +89,35 @@ function recoveryDeps(overrides={}) {
 }
 test('recovery changes password only after verified recovery and globally signs out',async()=>{
   const {calls,deps}=recoveryDeps();assert.equal((await completeRecovery(recoveryInput,deps)).ok,true);
-  assert.deepEqual(calls,['exchange','update','global','local']);
+  assert.deepEqual(calls,['recovery-identity','update','global','local']);
 });
 for(const [name,overrides] of [
-  ['ordinary login code',{exchange:async()=>({userId:'fixture',recovery:false})}],
+  ['ordinary login session',{recoveryIdentity:async()=>null}],
   ['mismatched user',{confirmedUser:async()=> 'other'}],
   ['unconfirmed user',{confirmedUser:async()=> null}],
   ['ineligible staff',{staffScope:async()=> null}],
   ['admin without factor',{staffScope:async()=>({requiresMfa:true})}],
-  ['failed MFA',{factors:async()=>[{id:'factor',type:'totp',verified:true}],verifyFactor:async()=>false}],
   ['unsupported factor',{factors:async()=>[{id:'factor',type:'phone',verified:true}]}],
-  ['replayed code',{exchange:async()=>{throw Error('private provider error');}}],
+  ['unavailable recovery session',{recoveryIdentity:async()=>{throw Error('private provider error');}}],
 ]) test(`recovery denies ${name} without changing password`,async()=>{
   const {calls,deps}=recoveryDeps(overrides);const result=await completeRecovery(recoveryInput,deps);
-  assert.equal(result.ok,false);assert.equal(calls.includes('update'),false);assert.equal(result.message.includes('private'),false);assert.ok(calls.includes('local'));
+  assert.equal(result.ok,false);assert.equal(calls.includes('update'),false);assert.equal(result.message.includes('private'),false);
+  if (!overrides.recoveryIdentity) assert.ok(calls.includes('local'));
+});
+test('failed MFA keeps only the verified recovery session available for a retry',async()=>{
+  const {calls,deps}=recoveryDeps({
+    staffScope:async()=>({requiresMfa:true}),
+    factors:async()=>[{id:'factor',type:'totp',verified:true}],
+    verifyFactor:async()=>false,
+  });
+  assert.equal((await completeRecovery(recoveryInput,deps)).ok,false);
+  assert.deepEqual(calls,['recovery-identity']);
 });
 test('enrolled MFA verifies before password update',async()=>{
   const {calls,deps}=recoveryDeps({staffScope:async()=>({requiresMfa:true}),factors:async()=>[{id:'factor',type:'totp',verified:true}]});
   assert.equal((await completeRecovery(recoveryInput,deps)).ok,true);assert.ok(calls.indexOf('mfa')<calls.indexOf('update'));
 });
-test('password mismatch never exchanges a code',async()=>{
+test('password mismatch never uses a recovery session',async()=>{
   const {calls,deps}=recoveryDeps();assert.equal((await completeRecovery({...recoveryInput,confirmation:'different'},deps)).ok,false);assert.deepEqual(calls,[]);
 });
 test('global signout failure reports a changed password without claiming revocation',async()=>{
