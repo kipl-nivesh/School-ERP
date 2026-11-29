@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
-import Link from 'next/link';
+import { SubscriptionPanel } from '@/components/workspaces/subscription-panel';
 import { readPortalSubscription } from '@/lib/subscription/portal';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { studentPortalRequestsEnabled } from '@/lib/student/request-policy';
@@ -37,7 +37,7 @@ async function StudentModulePanel({
 export default async function StudentDashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ workspace?: string | string[] }>;
+  searchParams: Promise<{ workspace?: string | string[]; subscription?: string }>;
 }) {
   const access = await getStudentPortalAccess();
   if (!access) {
@@ -51,17 +51,24 @@ export default async function StudentDashboardPage({
   const query = await searchParams;
   const workspace = resolveStudentWorkspace(query.workspace);
   const { identity } = access;
+  const showSubscription = query.subscription === '1';
+  const subscription = showSubscription
+    ? await readPortalSubscription(await createServerSupabaseClient({ httpOnlyCookies: true }))
+    : null;
+  if (subscription && !subscription.allowed) redirect('/student/subscription');
 
   return (
     <StudentWorkspaceShell
       schoolName={identity.school_name}
       studentName={identity.display_name}
       registration={identity.registration_number}
+      subscriptionView={showSubscription}
     >
-      <Link href="/student/subscription">Subscription and payment history</Link>
-      <Suspense fallback={<StudentModuleSkeleton />}>
+      {showSubscription ? <SubscriptionPanel subscription={subscription} /> : (
+        <Suspense fallback={<StudentModuleSkeleton />}>
         <StudentModulePanel access={access} workspace={workspace} />
       </Suspense>
+      )}
     </StudentWorkspaceShell>
   );
 }

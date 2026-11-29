@@ -1,6 +1,6 @@
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { logoutStudent } from '@/app/login/student/actions';
+import { StudentWorkspaceShell } from '@/components/workspaces/student-workspace-shell';
+import { getStudentPortalAccess } from '@/lib/student/live-dashboard';
 import { SubscriptionPanel } from '@/components/workspaces/subscription-panel';
 import { studentPortalRequestsEnabled } from '@/lib/student/request-policy';
 import { readPortalSubscription } from '@/lib/subscription/portal';
@@ -15,11 +15,16 @@ export default async function StudentSubscriptionPage() {
   const subscription = await readPortalSubscription(client);
   if (!subscription) redirect('/login/student');
 
-  return <main>
-    <SubscriptionPanel subscription={subscription} />
-    <nav aria-label="Student account">
-      {subscription.allowed && <Link href="/student/dashboard">Back to dashboard</Link>}
-      <form action={logoutStudent}><button type="submit">Sign out</button></form>
-    </nav>
-  </main>;
+  const access = subscription.allowed ? await getStudentPortalAccess() : null;
+  return (
+    <StudentWorkspaceShell
+      schoolName={access?.identity.school_name}
+      studentName={subscription.studentName}
+      registration={subscription.registration}
+      subscriptionView
+      restricted={!subscription.allowed}
+    >
+      <SubscriptionPanel subscription={subscription} />
+    </StudentWorkspaceShell>
+  );
 }

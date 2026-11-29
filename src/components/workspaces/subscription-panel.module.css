@@ -1,60 +1,102 @@
 .panel {
-  width: min(100%, 46rem);
-  margin: 1.5rem auto;
-  padding: clamp(1rem, 4vw, 2rem);
-  border: 1px solid #e2e8f0;
-  border-radius: 1rem;
-  background: #fff;
-  color: #1e293b;
-}
-
-.identity,
-.plans {
+  min-width: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
-  gap: 0.75rem;
-  margin: 1rem 0;
+  gap: 1.5rem;
+  color: #132748;
 }
 
-.identity dt {
-  font-weight: 700;
+.panel :is(h1, h2, h3, p, dl, dd) { margin: 0; }
+.heading h1 { font-size: clamp(1.85rem, 4vw, 2.55rem); font-weight: 850; letter-spacing: -.04em; }
+.heading p, .history header p, .planNote { color: #526482; }
+
+.statusCard {
+  display: grid;
+  gap: 1.15rem;
+  padding: clamp(1rem, 3.5vw, 1.75rem);
+  border-radius: 1.25rem;
+  background: linear-gradient(118deg, #102247, #163c74);
+  color: #fff;
+  box-shadow: 0 12px 26px #142b5426;
 }
 
-.identity dd {
-  margin: 0.25rem 0 0;
-}
-
-.plans {
-  border: 0;
-  padding: 0;
-}
-
-.plans legend {
-  margin-bottom: 0.5rem;
-  font-weight: 700;
-}
-
-.plan {
+.statusTop, .student, .metrics dt, .planTitle, .benefits > span, .payment h3, .restricted {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
-  padding: 0.85rem;
-  border: 1px solid #cbd5e1;
-  border-radius: 0.75rem;
-  cursor: pointer;
+  gap: .65rem;
 }
 
-.plan:has(input:checked) {
-  border-color: #6558df;
-  background: #f5f3ff;
+.statusTop { justify-content: space-between; flex-wrap: wrap; }
+.student { min-width: 0; overflow-wrap: anywhere; }
+.student p, .metrics dt { color: #dce7fc; font-size: .875rem; }
+.statusIcon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 2.9rem;
+  height: 2.9rem;
+  border-radius: .8rem;
+  background: #ffffff18;
+  color: #ffe3a2;
+}
+.badge { border-radius: 2rem; padding: .35rem .75rem; background: #e4edff; color: #203d69; font-size: .8rem; font-weight: 750; }
+.badge[data-status='trial_active'] { background: #ffe3a2; color: #573715; }
+.badge[data-status='subscription_active'] { background: #c7f3df; color: #155941; }
+.badge[data-status='expired'], .badge[data-status='suspended'] { background: #ffe2e0; color: #8d2628; }
+
+.metrics { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+.metrics > div { min-width: 0; padding: .75rem .9rem; border: 1px solid #ffffff35; border-radius: .75rem; background: #ffffff0d; }
+.metrics dd { margin-top: .25rem; font-size: clamp(.96rem, 2vw, 1.18rem); font-weight: 750; }
+.progress { display: grid; grid-template-columns: 1fr auto; gap: .4rem; color: #ffe3a2; font-size: .85rem; }
+.progress progress { grid-column: 1 / -1; width: 100%; height: .6rem; appearance: none; border: 0; border-radius: 3rem; overflow: hidden; background: #ffffff36; }
+.progress progress::-webkit-progress-bar { background: #ffffff36; }
+.progress progress::-webkit-progress-value { background: #ffe3a2; }
+.progress progress::-moz-progress-bar { background: #ffe3a2; }
+.restricted { font-size: .875rem; color: #e5eeff; }
+
+.renewal { display: grid; grid-template-columns: minmax(0, 2fr) minmax(15rem, 1fr); gap: 1rem; align-items: start; }
+.plans { min-width: 0; margin: 0; padding: 0; border: 0; }
+.plans legend { margin-bottom: .75rem; padding: 0; font-size: 1.28rem; font-weight: 800; }
+.panel .planNote { margin-bottom: .65rem; font-size: .875rem; }
+.planGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.plan, .checkout, .history { border: 1px solid #d8e2f1; border-radius: 1rem; background: #fff; box-shadow: 0 4px 14px #10224708; }
+.plan { display: flex; flex-direction: column; padding: clamp(.85rem, 2vw, 1.2rem); cursor: pointer; }
+.plan:has(:checked) { border-color: #245dc5; box-shadow: inset 0 0 0 1px #245dc5; background: #f2f7ff; }
+.plan:has(:focus-visible) { outline: 3px solid #245dc5; outline-offset: 3px; }
+.planTitle { justify-content: space-between; }
+.plan input { flex: none; width: 1.15rem; height: 1.15rem; accent-color: #245dc5; }
+.price { font-size: 2.1rem; font-weight: 850; letter-spacing: -.045em; line-height: 1.2; margin-top: .65rem; }
+.duration { color: #4c5f80; font-size: .875rem; }
+.benefits { display: grid; gap: .48rem; margin-top: .85rem; padding-top: .8rem; border-top: 1px solid #dae4f2; color: #334963; font-size: .83rem; }
+.benefits svg, .restricted svg { flex: none; }
+.benefits svg { color: #245dc5; }
+
+.checkout, .history { padding: clamp(1rem, 2vw, 1.4rem); }
+.summary { padding: .75rem 0; font-size: .875rem; }
+.summary > div { display: flex; justify-content: space-between; gap: .5rem; padding: .35rem 0; color: #4c5f80; }
+.summary dd { text-align: right; color: #132748; font-weight: 750; }
+.summary > div:last-child { border-top: 1px solid #dae4f2; margin-top: .5rem; padding-top: .65rem; font-weight: 750; }
+.payment { display: grid; gap: .5rem; padding: .85rem; border-radius: .7rem; background: #edf3fb; }
+.payment h3 { font-weight: 750; }
+.payment p { color: #4c5f80; font-size: .85rem; }
+.payment button { border: 0; border-radius: .6rem; padding: .65rem; font-weight: 750; background: #d9e4f3; color: #334963; cursor: not-allowed; }
+
+.history header { margin-bottom: .85rem; }
+.historyTable { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: .85rem; }
+.historyTable :is(th, td) { padding: .65rem .55rem; text-align: left; border-bottom: 1px solid #e5ecf5; overflow-wrap: anywhere; }
+.historyTable th { background: #edf3fb; color: #334963; }
+.historyTable tr > :first-child { width: 29%; }
+.historyTable td > span { display: none; }
+.paymentStatus { text-transform: capitalize; font-weight: 700; }
+.empty { display: grid; justify-items: center; gap: .55rem; padding: 1.5rem 1rem; border: 1px dashed #b9cbe4; border-radius: .8rem; background: #f5f8fd; color: #405879; }
+
+@media (max-width: 1120px) {
+  .renewal { grid-template-columns: minmax(0, 1fr); }
 }
 
-.plan span {
-  margin-left: auto;
-}
-
-.notice {
-  padding: 0.75rem;
-  border-radius: 0.65rem;
-  background: #f5f3ff;
+@media (max-width: 540px) {
+  .metrics, .planGrid { grid-template-columns: minmax(0, 1fr); }
+  .historyTable thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+  .historyTable :is(tbody, tr) { display: block; }
+  .historyTable tr { padding-block: .35rem; border-bottom: 1px solid #e5ecf5; }
+  .historyTable td, .historyTable tr > :first-child { display: grid; grid-template-columns: minmax(0, 7rem) minmax(0, 1fr); gap: .45rem; width: auto; border: 0; }
+  .historyTable td > span { display: block; font-weight: 750; }
 }
