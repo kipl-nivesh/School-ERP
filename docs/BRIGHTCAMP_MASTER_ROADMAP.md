@@ -15,8 +15,8 @@ This roadmap records the confirmed release order. The existing implementation an
 ## Confirmed release order
 
 1. Student Subscription Backend — completed and deployed in PR #21. Production enforcement remains off.
-2. **Subscription UI Redesign** — current task.
-3. BRIGHTCAMP Super Admin Portal.
+2. Subscription UI Redesign — completed and deployed in PR #22.
+3. **BRIGHTCAMP Super Admin Portal** — current phase.
 4. New School Onboarding.
 5. Razorpay UPI Payment Gateway Integration.
 6. Final ERP Integration & Security Testing.

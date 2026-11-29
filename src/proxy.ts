@@ -8,11 +8,14 @@ export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
   response.headers.set('Cache-Control', 'private, no-store');
   response.headers.set('Referrer-Policy', 'no-referrer');
-  if (!request.nextUrl.pathname.startsWith('/student/') && !request.nextUrl.pathname.startsWith('/parent/') && !staffRequestsEnabled()) return response;
+  const platform = /^\/super-admin(?:\/|$)/.test(request.nextUrl.pathname);
+  if (platform && request.nextUrl.pathname.startsWith('/super-admin/recovery')) return response;
+  if (!platform && !request.nextUrl.pathname.startsWith('/student/') && !request.nextUrl.pathname.startsWith('/parent/') && !staffRequestsEnabled()) return response;
   const configuration = getSupabasePublicConfiguration();
   if (!configuration.configured) return response;
   const client = createServerClient(configuration.url, configuration.publishableKey, {
-    cookieOptions: { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/' },
+    cookieOptions: { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax',
+      ...(platform ? { name: 'brightcamp-platform', path: '/super-admin' } : { path: '/' }) },
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll: updates => {
@@ -27,4 +30,4 @@ export async function proxy(request: NextRequest) {
   try { await client.auth.getClaims(); } catch { /* No authority granted; page/DAL fails closed. */ }
   return response;
 }
-export const config = { matcher: ['/staff/:path*', '/login/staff/:path*', '/invite/:path*', '/student/:path*', '/parent/:path*', '/login/parent/:path*'] };
+export const config = { matcher: ['/staff/:path*', '/login/staff/:path*', '/invite/:path*', '/student/:path*', '/parent/:path*', '/login/parent/:path*', '/super-admin/:path*'] };

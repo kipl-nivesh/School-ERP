@@ -1,0 +1,15 @@
+
+# BRIGHTCAMP Platform owner provisioning
+
+Production provisioning requires explicit owner approval for the exact intended email and a recorded approval reference. Complete it through the production Supabase Auth operator console and a trusted PostgreSQL operator session. The public site has no account registration or platform-grant endpoint.
+
+1. Confirm the project reference and migration 060. Verify that subscription enforcement is off and that both workspace and recovery URLs use the canonical production origin. The recovery callback must be explicitly allowlisted by Supabase Auth.
+2. Verify control of the intended mailbox through the approved operator procedure. Use a dedicated Auth user with a unique temporary password delivered through a secure channel. Confirm the Auth user only after verifying mailbox ownership. Record its Auth UUID separately. Stop if the address is already attached to an ERP role, a platform account, an existing Auth session, or an MFA factor.
+3. Generate 32 random bytes locally and represent them as 64 lowercase hex characters. Compute the SHA-256 digest of the UTF-8 **hex string**, as lowercase hex. Keep the setup code and its digest out of chat, tickets, shell history, and application logs. Deliver the setup code separately from the temporary password.
+4. In the trusted database operator session, call `app_private.provision_first_platform_owner(uuid, text, text)` with the reviewed Auth UUID, digest, and non-secret approval reference. It creates one pending platform account, eight explicit reporting grants, and immutable provisioning audit entries. The function rejects a second bootstrap and expires the setup code after 24 hours. There is no application grant or promotion action.
+5. The owner signs in at `/super-admin/login`, enters the setup code, enrolls a native TOTP factor, and verifies a code. The database binds the setup to that Auth session and the specific verified factor. The owner then replaces the temporary password using the dedicated MFA-protected recovery flow and signs in with the new password and authenticator.
+6. Verify the `owner.provisioned` and `mfa.enrolled` events, the account state, and native AAL2 from the completed owner session. Verify previous credentials and sessions are invalidated after recovery. Record only the non-secret results and approval reference.
+
+If enrollment expires or the bound factor is lost, use a separately approved operator recovery. Confirm the account owner's identity, suspend the platform identity immediately, and revoke GoTrue sessions before repairing access. Do not remove MFA through the portal. Platform grants and account state are operator-managed. For any later privileged changes, use a reviewed database procedure and record the actor and reason in the platform audit trail.
+
+Platform charts aggregate verified subscription events only. Full refunds are paired with their original successful event by order, provider, payment reference, amount, and chronology. Gross collections and refunds are shown separately. Partial refunds, provider fees and bank settlement require a future gateway integration. School fees are excluded.
