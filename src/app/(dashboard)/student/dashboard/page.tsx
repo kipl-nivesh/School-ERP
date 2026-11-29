@@ -1,5 +1,9 @@
 import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
+import Link from 'next/link';
+import { readPortalSubscription } from '@/lib/subscription/portal';
+import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { studentPortalRequestsEnabled } from '@/lib/student/request-policy';
 import { StudentModuleContent } from '@/components/workspaces/live-student-dashboard';
 import {
   StudentModuleSkeleton,
@@ -36,7 +40,13 @@ export default async function StudentDashboardPage({
   searchParams: Promise<{ workspace?: string | string[] }>;
 }) {
   const access = await getStudentPortalAccess();
-  if (!access) redirect('/login/student');
+  if (!access) {
+    if (studentPortalRequestsEnabled()) {
+      const subscription = await readPortalSubscription(await createServerSupabaseClient({ httpOnlyCookies: true }));
+      if (subscription && !subscription.allowed) redirect('/student/subscription');
+    }
+    redirect('/login/student');
+  }
 
   const query = await searchParams;
   const workspace = resolveStudentWorkspace(query.workspace);
@@ -48,6 +58,7 @@ export default async function StudentDashboardPage({
       studentName={identity.display_name}
       registration={identity.registration_number}
     >
+      <Link href="/student/subscription">Subscription and payment history</Link>
       <Suspense fallback={<StudentModuleSkeleton />}>
         <StudentModulePanel access={access} workspace={workspace} />
       </Suspense>

@@ -2,7 +2,6 @@ import { notFound, redirect } from 'next/navigation';
 import { getStaffAccess } from '@/lib/staff/server';
 import { isStaffRole, type StaffRole } from '@/lib/staff/contracts';
 import { staffRequestsEnabled } from '@/lib/staff/request-policy';
-import { getStudentPortalAccess } from '@/lib/student/live-dashboard';
 import { getParentPortalAccess } from '@/lib/parent/server';
 
 export const dynamic = 'force-dynamic';
@@ -39,7 +38,7 @@ export default async function PortalWorkspace({ params }: { params: Promise<{ ro
   }
 
   if (role === 'student') {
-    redirect(await getStudentPortalAccess() ? '/student/dashboard' : '/login/student');
+    redirect('/student/dashboard');
   }
 
   // 3. Parent Portal
