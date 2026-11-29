@@ -16,6 +16,7 @@ import {
   Menu,
   UserRound,
   Wallet,
+  WalletCards,
 } from 'lucide-react';
 import { Brand } from '@/components/shared/brand';
 import { logoutStudent } from '@/app/login/student/actions';
@@ -25,8 +26,10 @@ import teacherStyles from './live-teacher-dashboard.module.css';
 
 export type { StudentWorkspaceKey };
 
+type StudentNavKey = StudentWorkspaceKey | 'subscription';
+
 export const STUDENT_NAV_ITEMS: readonly {
-  readonly key: StudentWorkspaceKey;
+  readonly key: StudentNavKey;
   readonly label: string;
   readonly href: string;
 }[] = [
@@ -39,6 +42,7 @@ export const STUDENT_NAV_ITEMS: readonly {
   { key: 'fees', label: 'Fees & Receipts', href: '/student/dashboard?workspace=fees' },
   { key: 'materials', label: 'Study Materials', href: '/student/dashboard?workspace=materials' },
   { key: 'announcements', label: 'Announcements', href: '/student/dashboard?workspace=announcements' },
+  { key: 'subscription', label: 'Subscription', href: '/student/dashboard?subscription=1' },
 ];
 
 const HASH_TO_WORKSPACE: Record<string, StudentWorkspaceKey> = {
@@ -54,7 +58,7 @@ const HASH_TO_WORKSPACE: Record<string, StudentWorkspaceKey> = {
   '#announcements': 'announcements',
 };
 
-function NavIcon({ workspace }: { workspace: StudentWorkspaceKey }) {
+function NavIcon({ workspace }: { workspace: StudentNavKey }) {
   switch (workspace) {
     case 'overview':
       return <LayoutDashboard size={18} aria-hidden="true" />;
@@ -68,6 +72,8 @@ function NavIcon({ workspace }: { workspace: StudentWorkspaceKey }) {
       return <BookOpen size={18} aria-hidden="true" />;
     case 'exams':
       return <Award size={18} aria-hidden="true" />;
+    case 'subscription':
+      return <WalletCards size={18} aria-hidden="true" />;
     case 'fees':
       return <Wallet size={18} aria-hidden="true" />;
     case 'materials':
@@ -104,11 +110,15 @@ export function StudentWorkspaceShell({
   schoolName,
   studentName,
   registration,
+  subscriptionView = false,
+  restricted = false,
   children,
 }: {
-  schoolName: string;
+  schoolName?: string;
   studentName: string;
   registration: string;
+  subscriptionView?: boolean;
+  restricted?: boolean;
   children: ReactNode;
 }) {
   const router = useRouter();
@@ -116,11 +126,12 @@ export function StudentWorkspaceShell({
   const mobileDrawerRef = useRef<HTMLDetailsElement>(null);
   const [isPending, startTransition] = useTransition();
 
-  const urlWorkspace = resolveStudentWorkspace(searchParams.get('workspace'));
-  const [pendingTarget, setPendingTarget] = useState<StudentWorkspaceKey | null>(null);
+  const urlWorkspace = subscriptionView ? 'subscription' : resolveStudentWorkspace(searchParams.get('workspace'));
+  const [pendingTarget, setPendingTarget] = useState<StudentNavKey | null>(null);
   const activeWorkspace = isPending && pendingTarget ? pendingTarget : urlWorkspace;
 
   useEffect(() => {
+    if (subscriptionView) return;
     const syncHash = () => {
       if (searchParams.get('workspace')) return;
       const mapped = HASH_TO_WORKSPACE[window.location.hash];
@@ -131,7 +142,7 @@ export function StudentWorkspaceShell({
     syncHash();
     window.addEventListener('hashchange', syncHash);
     return () => window.removeEventListener('hashchange', syncHash);
-  }, [router, searchParams]);
+  }, [router, searchParams, subscriptionView]);
 
   function handleNavigate(
     e: React.MouseEvent<HTMLAnchorElement>,
@@ -149,16 +160,16 @@ export function StudentWorkspaceShell({
   function renderNavLinks() {
     return (
       <nav aria-label="Student dashboard">
-        {STUDENT_NAV_ITEMS.map((item) => {
+        {STUDENT_NAV_ITEMS.filter(item => !restricted || item.key === 'subscription').map((item) => {
           const active = activeWorkspace === item.key;
           return (
             <Link
               key={item.key}
-              href={item.href}
+              href={restricted ? '/student/subscription' : item.href}
               prefetch={false}
               data-student-module={item.key}
               aria-current={active ? 'page' : undefined}
-              onClick={(e) => handleNavigate(e, item)}
+              onClick={(e) => handleNavigate(e, { ...item, href: restricted ? '/student/subscription' : item.href })}
             >
               <NavIcon workspace={item.key} />
               <span>{item.label}</span>
@@ -195,7 +206,7 @@ export function StudentWorkspaceShell({
             <div>
               <strong>{studentName}</strong>
               <span>
-                {schoolName} · {registration}
+                {schoolName ? schoolName + ' · ' : ''}{registration}
               </span>
             </div>
           </div>

@@ -1,5 +1,4 @@
 import { redirect } from 'next/navigation';
-import Link from 'next/link';
 import { SubscriptionPanel } from '@/components/workspaces/subscription-panel';
 import { readPortalSubscription } from '@/lib/subscription/portal';
 import { ParentWorkspaceShell } from '@/components/workspaces/parent-workspace-shell';
@@ -23,8 +22,10 @@ export default async function ParentDashboardPage({
   const query = await searchParams;
   const workspace = resolveParentWorkspace(query.workspace);
   const { child } = resolveSelectedChild(access.identity, query.child);
+  const requestedSubscription = query.subscription === '1';
   const subscription = child ? await readPortalSubscription(access.client, child.student_id) : null;
-  const showSubscription = !!subscription && (!subscription.allowed || query.subscription === '1');
+  const restricted = subscription?.allowed === false;
+  const showSubscription = restricted || requestedSubscription;
   const data = !child || (subscription?.allowed && !showSubscription)
     ? await readParentModuleData(access, workspace, query.child) : null;
 
@@ -34,17 +35,13 @@ export default async function ParentDashboardPage({
       guardianName={access.identity.display_name}
       childrenList={access.identity.children}
       selectedChildId={child?.student_id ?? null}
+      subscriptionView={showSubscription}
+      restricted={restricted}
     >
-      {showSubscription && subscription ? (
-        <>
-          <SubscriptionPanel key={subscription.studentId} subscription={subscription} />
-          {subscription.allowed && <Link href={`/parent/dashboard?child=${subscription.studentId}`}>Back to dashboard</Link>}
-        </>
+      {showSubscription ? (
+        <SubscriptionPanel key={child?.student_id} subscription={subscription} parent />
       ) : data ? (
-        <>
-          {child && <Link href={`/parent/dashboard?child=${child.student_id}&subscription=1`}>Subscription and payment history</Link>}
-          <LiveParentWorkspace identity={access.identity} data={data} />
-        </>
+        <LiveParentWorkspace identity={access.identity} data={data} />
       ) : <p role="status">Subscription status is unavailable. Refresh to try again.</p>}
     </ParentWorkspaceShell>
   );

@@ -16,6 +16,7 @@ import {
   NotebookPen,
   Receipt,
   UsersRound,
+  WalletCards,
 } from 'lucide-react';
 import { Brand } from '@/components/shared/brand';
 import { logoutParent } from '@/app/login/parent/actions';
@@ -26,8 +27,10 @@ import teacherStyles from './live-teacher-dashboard.module.css';
 
 export type { ParentWorkspaceKey };
 
+type ParentNavKey = ParentWorkspaceKey | 'subscription';
+
 export const PARENT_NAV_ITEMS: readonly {
-  readonly key: ParentWorkspaceKey;
+  readonly key: ParentNavKey;
   readonly label: string;
 }[] = [
   { key: 'overview', label: 'Overview' },
@@ -39,9 +42,10 @@ export const PARENT_NAV_ITEMS: readonly {
   { key: 'fees', label: 'Fees & Receipts' },
   { key: 'materials', label: 'Study Materials' },
   { key: 'announcements', label: 'School Announcements' },
+  { key: 'subscription', label: 'Subscription' },
 ];
 
-function NavIcon({ workspace }: { workspace: ParentWorkspaceKey }) {
+function NavIcon({ workspace }: { workspace: ParentNavKey }) {
   switch (workspace) {
     case 'overview':
       return <LayoutDashboard size={18} aria-hidden="true" />;
@@ -55,6 +59,8 @@ function NavIcon({ workspace }: { workspace: ParentWorkspaceKey }) {
       return <NotebookPen size={18} aria-hidden="true" />;
     case 'exams':
       return <Award size={18} aria-hidden="true" />;
+    case 'subscription':
+      return <WalletCards size={18} aria-hidden="true" />;
     case 'fees':
       return <Receipt size={18} aria-hidden="true" />;
     case 'materials':
@@ -87,12 +93,16 @@ export function ParentWorkspaceShell({
   guardianName,
   childrenList,
   selectedChildId,
+  subscriptionView = false,
+  restricted = false,
   children,
 }: {
   schoolName: string;
   guardianName: string;
   childrenList: ParentChildSummary[];
   selectedChildId: string | null;
+  subscriptionView?: boolean;
+  restricted?: boolean;
   children: ReactNode;
 }) {
   const router = useRouter();
@@ -100,18 +110,19 @@ export function ParentWorkspaceShell({
   const mobileDrawerRef = useRef<HTMLDetailsElement>(null);
   const [isPending, startTransition] = useTransition();
 
-  const urlWorkspace = resolveParentWorkspace(searchParams.get('workspace'));
-  const [pendingTarget, setPendingTarget] = useState<ParentWorkspaceKey | null>(null);
+  const urlWorkspace = subscriptionView ? 'subscription' : resolveParentWorkspace(searchParams.get('workspace'));
+  const [pendingTarget, setPendingTarget] = useState<ParentNavKey | null>(null);
   const activeWorkspace = isPending && pendingTarget ? pendingTarget : urlWorkspace;
 
-  function buildHref(workspace: ParentWorkspaceKey, childId: string | null = selectedChildId) {
+  function buildHref(workspace: ParentNavKey, childId: string | null = selectedChildId) {
     const params = new URLSearchParams();
-    params.set('workspace', workspace);
+    if (workspace === 'subscription') params.set('subscription', '1');
+    else params.set('workspace', workspace);
     if (childId) params.set('child', childId);
     return `/parent/dashboard?${params.toString()}`;
   }
 
-  function navigateTo(workspace: ParentWorkspaceKey, childId: string | null = selectedChildId) {
+  function navigateTo(workspace: ParentNavKey, childId: string | null = selectedChildId) {
     if (mobileDrawerRef.current) {
       mobileDrawerRef.current.open = false;
     }
@@ -124,7 +135,7 @@ export function ParentWorkspaceShell({
   function renderNavLinks() {
     return (
       <nav aria-label="Parent portal navigation">
-        {PARENT_NAV_ITEMS.map((item) => {
+        {PARENT_NAV_ITEMS.filter(item => !restricted || item.key === 'subscription').map((item) => {
           const active = activeWorkspace === item.key;
           return (
             <Link
@@ -175,16 +186,16 @@ export function ParentWorkspaceShell({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-3">
             {childrenList.length > 0 && (
-              <label className="flex items-center gap-2 text-sm text-slate-700">
+              <label className="flex min-w-0 items-center gap-2 text-sm text-slate-700">
                 <BookOpen size={15} aria-hidden="true" />
                 <span className="font-medium">Child:</span>
                 <select
                   aria-label="Select child"
                   value={selectedChildId ?? ''}
                   onChange={(e) => navigateTo(activeWorkspace, e.target.value)}
-                  className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-medium text-slate-900"
+                  className="min-w-0 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-medium text-slate-900"
                 >
                   {childrenList.map((child) => (
                     <option key={child.student_id} value={child.student_id}>

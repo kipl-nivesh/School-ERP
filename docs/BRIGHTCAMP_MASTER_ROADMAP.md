@@ -14,12 +14,13 @@ This roadmap records the confirmed release order. The existing implementation an
 
 ## Confirmed release order
 
-1. **Student Subscription & Free Trial System** — Phase 1 implementation and disposable trial, payment-boundary and portal checks completed. This release keeps production enforcement off. Production deployment and live route checks are tracked in the release pull request.
-2. UPI Payment Gateway Integration.
+1. Student Subscription Backend — completed and deployed in PR #21. Production enforcement remains off.
+2. **Subscription UI Redesign** — current task.
 3. BRIGHTCAMP Super Admin Portal.
 4. New School Onboarding.
-5. Final ERP Integration & Security Testing.
-6. Commercial Launch.
+5. Razorpay UPI Payment Gateway Integration.
+6. Final ERP Integration & Security Testing.
+7. Commercial Launch.
 
 ## Phase 1 terms and rollout
 
