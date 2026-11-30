@@ -3,6 +3,7 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { formString, isolatedPlatformAuth, isEmail, isTotp, platformClient, platformEnabled, readPlatformAccess } from '@/lib/platform/server';
+import { hasPlatformPasswordLength } from '@/lib/platform/password-policy';
 import { parseTotpSetup } from '@/lib/staff/mfa-setup';
 
 type LoginState = {
@@ -16,7 +17,7 @@ const denied: LoginState = { stage: 'password', message: 'Platform sign-in could
 export async function platformPassword(_: LoginState, form: FormData): Promise<LoginState> {
   const email = formString(form, 'email').trim();
   const password = formString(form, 'password');
-  if (!platformEnabled() || !isEmail(email) || !password || password.length > 1024) return denied;
+  if (!platformEnabled() || !isEmail(email) || !hasPlatformPasswordLength(password)) return denied;
   try {
     const staged = isolatedPlatformAuth();
     const login = await staged.auth.signInWithPassword({ email, password });
@@ -116,7 +117,7 @@ export async function revokePlatformSessions(_: { message: string }, form: FormD
   const access = await readPlatformAccess();
   const password = formString(form, 'password');
   const code = formString(form, 'totp');
-  if (!access?.identity.permissions.includes('settings') || !password || password.length > 1024 || !isTotp(code)) return failed;
+  if (!access?.identity.permissions.includes('settings') || !hasPlatformPasswordLength(password) || !isTotp(code)) return failed;
   const staged = isolatedPlatformAuth();
   let keepSession = false;
   try {
