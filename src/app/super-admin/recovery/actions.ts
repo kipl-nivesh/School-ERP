@@ -1,6 +1,7 @@
 'use server';
 
 import { completeRecovery, recoveryOrigin } from '@/lib/staff/recovery';
+import { hasPlatformPasswordLength, PLATFORM_PASSWORD_LENGTH, PLATFORM_PASSWORD_LENGTH_MESSAGE } from '@/lib/platform/password-policy';
 import { verifiedRecoveryIdentity } from '@/lib/staff/recovery-session';
 import { formString, isolatedPlatformAuth, isEmail, platformClient, platformEnabled } from '@/lib/platform/server';
 
@@ -24,11 +25,13 @@ export async function requestPlatformRecovery(_: { message: string; ok?: boolean
 export async function finishPlatformRecovery(_: { message: string; ok?: boolean }, form: FormData) {
   const failure = { ok: false, message: 'Recovery could not be completed. Request a new recovery email.' };
   if (!platformEnabled()) return failure;
+  const password = formString(form, 'password');
+  if (!hasPlatformPasswordLength(password)) return { ok: false, message: PLATFORM_PASSWORD_LENGTH_MESSAGE };
   try {
     const client = await platformClient(true, true);
     const factor = await client.rpc('platform_recovery_factor');
     const result = await completeRecovery({
-      password: formString(form, 'password'), confirmation: formString(form, 'confirmation'), totp: formString(form, 'totp'),
+      password, confirmation: formString(form, 'confirmation'), totp: formString(form, 'totp'),
     }, {
       recoveryIdentity: () => verifiedRecoveryIdentity(client),
       confirmedUser: async () => {
@@ -47,7 +50,7 @@ export async function finishPlatformRecovery(_: { message: string; ok?: boolean 
       },
       updatePassword: async password => !(await client.auth.updateUser({ password })).error,
       signOut: async scope => !(await client.auth.signOut({ scope })).error,
-    });
+    }, PLATFORM_PASSWORD_LENGTH);
     return result.ok ? { ok: true, message: 'Password changed. Sign in with your new password and authenticator.' } : result;
   } catch {
     return failure;

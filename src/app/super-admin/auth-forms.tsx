@@ -4,6 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useActionState } from 'react';
 import { ShieldCheck } from 'lucide-react';
+import { PLATFORM_PASSWORD_LENGTH, PLATFORM_PASSWORD_LENGTH_MESSAGE } from '@/lib/platform/password-policy';
 import { platformEnroll, platformPassword, platformRestart, platformVerify, revokePlatformSessions } from './actions';
 import { finishPlatformRecovery, requestPlatformRecovery } from './recovery/actions';
 import styles from './platform.module.css';
@@ -24,8 +25,9 @@ export function PlatformAuth({ recovery, reset, expired }: { recovery?: boolean;
             {expired && <p role="alert">That recovery link is unavailable. Request a fresh email.</p>}
             {reset && !complete.ok ? (
               <form action={completeAction}>
-                <label>New password<input name="password" type="password" autoComplete="new-password" minLength={12} maxLength={1024} required /></label>
-                <label>Confirm password<input name="confirmation" type="password" autoComplete="new-password" minLength={12} maxLength={1024} required /></label>
+                <label>New password<input name="password" type="password" aria-describedby="platform-password-guidance" autoComplete="new-password" minLength={PLATFORM_PASSWORD_LENGTH.min} maxLength={PLATFORM_PASSWORD_LENGTH.max} required /></label>
+                <label>Confirm password<input name="confirmation" type="password" autoComplete="new-password" minLength={PLATFORM_PASSWORD_LENGTH.min} maxLength={PLATFORM_PASSWORD_LENGTH.max} required /></label>
+                <p id="platform-password-guidance">{PLATFORM_PASSWORD_LENGTH_MESSAGE} Choose a long, unique password or use a password manager.</p>
                 <TotpInput />
                 <button disabled={completing}>Change password</button>
               </form>
@@ -43,7 +45,7 @@ export function PlatformAuth({ recovery, reset, expired }: { recovery?: boolean;
             {login.stage === 'password' ? (
               <form action={loginAction}>
                 <label>Email<input name="email" type="email" autoComplete="username" maxLength={254} required /></label>
-                <label>Password<input name="password" type="password" autoComplete="current-password" maxLength={1024} required /></label>
+                <label>Password<input name="password" type="password" autoComplete="current-password" minLength={PLATFORM_PASSWORD_LENGTH.min} maxLength={PLATFORM_PASSWORD_LENGTH.max} required /></label>
                 <button disabled={signingIn}>Continue</button>
               </form>
             ) : login.stage === 'enrollment' && enrollment.stage !== 'totp' ? (
@@ -83,7 +85,7 @@ export function PlatformSessionControls() {
   const [state, action, pending] = useActionState(revokePlatformSessions, { message: '' });
   return (
     <form action={action} className={styles.securityForm}>
-      <label>Current password<input type="password" name="password" maxLength={1024} autoComplete="current-password" required /></label>
+      <label>Current password<input type="password" name="password" minLength={PLATFORM_PASSWORD_LENGTH.min} maxLength={PLATFORM_PASSWORD_LENGTH.max} autoComplete="current-password" required /></label>
       <TotpInput />
       <button disabled={pending}>Revoke other sessions</button>
       {state.message && <p role="status">{state.message}</p>}

@@ -18,8 +18,12 @@ export interface RecoveryDependencies {
   signOut(scope: 'local' | 'global'): Promise<boolean>;
 }
 /** Require signed native recovery evidence from the dedicated browser session. */
-export async function completeRecovery(input: { password: string; confirmation: string; totp: string }, deps: RecoveryDependencies) {
-  if (input.password.length < 12 || input.password.length > 1024 ||
+export async function completeRecovery(
+  input: { password: string; confirmation: string; totp: string },
+  deps: RecoveryDependencies,
+  passwordLength: { min: number; max: number } = { min: 12, max: 1024 },
+) {
+  if (input.password.length < passwordLength.min || input.password.length > passwordLength.max ||
     /[\x00\r\n]/.test(input.password) || input.password !== input.confirmation) return { ok: false, message: RECOVERY_FAILURE };
   let recoverySession = false;
   let retryMfa = false;
