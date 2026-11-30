@@ -792,6 +792,35 @@
   white-space: nowrap;
 }
 
+.platformAdminLink {
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 36px;
+  padding: 0.45rem 0.85rem;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  color: #0c1b3a;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.platformAdminLink:hover {
+  background: #fff;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.platformAdminLink:focus-visible {
+  outline: 2px solid #0c1b3a;
+  outline-offset: 3px;
+}
+
 .statusDot {
   width: 7px;
   height: 7px;
@@ -903,9 +932,13 @@
     justify-items: center;
   }
   .supportBar,
-  .statusPill {
+  .statusPill,
+  .platformAdminLink {
     grid-column: 1;
     justify-self: center;
+  }
+  .platformAdminLink {
+    grid-row: auto;
   }
 }
 

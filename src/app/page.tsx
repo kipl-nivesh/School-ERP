@@ -8,6 +8,7 @@ import {
   GraduationCap,
   Headphones,
   Layers,
+  LockKeyhole,
   Play,
   ShieldCheck,
   Users,
@@ -208,6 +209,10 @@ export default function Home() {
           <span className={styles.statusDot} aria-hidden="true" />
           <span>Brightcamp Cloud ERP</span>
         </div>
+        <Link href="/super-admin/login" prefetch={false} className={styles.platformAdminLink}>
+          <LockKeyhole size={14} aria-hidden="true" />
+          <span>Platform Admin</span>
+        </Link>
       </footer>
     </div>
   );
