@@ -22,6 +22,15 @@ This roadmap records the confirmed release order. The existing implementation an
 6. Final ERP Integration & Security Testing.
 7. Commercial Launch.
 
+## Future platform account administration
+
+- Add Super Admin account management with explicit platform permissions, native TOTP, fresh password and MFA checks for sensitive changes, session revocation, and audit records.
+- Support verified email changes with proof of control of the new address, notification to the previous address, and revocation of older sessions.
+- Support additional platform administrators through individually approved grants and least-privilege roles. Keep platform roles separate from school memberships.
+- Support ownership transfer with explicit approval, a verified and MFA-enrolled successor, an atomic handover that preserves an active owner, and a complete audit trail.
+
+These are follow-up capabilities. The confirmed release order above still governs New School Onboarding and Razorpay.
+
 ## Phase 1 terms and rollout
 
 Each newly admitted Student receives one 240-hour trial. The Student pays ₹1 (100 paise) for 24 hours or ₹30 (3000 paise) for 720 hours. A Student subscription covers authorized linked Parents. Renewals are manual. Future UPI payments use an app on mobile and a dynamic QR on desktop. BRIGHTCAMP owns subscription revenue, which stays separate from school fees and accounting.
