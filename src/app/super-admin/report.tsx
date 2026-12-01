@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react';
 import Form from 'next/form';
 import Link from 'next/link';
-import { ArrowRight, FileSearch, LockKeyhole, ShieldCheck } from 'lucide-react';
+import { ArrowRight, FileSearch, LockKeyhole } from 'lucide-react';
 import { SUBSCRIPTION_PLANS } from '@/lib/subscription/contracts';
-import { PlatformSessionControls } from './auth-forms';
 import { SchoolLifecycleForm } from './school-lifecycle-form';
 import type { PlatformModule } from './modules';
 import styles from './platform.module.css';
@@ -214,8 +213,8 @@ function Directory({ module, data, query, permissions, schoolDetail }: {
   </>;
 }
 
-export function PlatformReport({ module, data, query, email, permissions, schoolDetail }: {
-  module: PlatformModule; data: Row; query: ReportQuery; email: string; permissions: string[]; schoolDetail?: unknown;
+export function PlatformReport({ module, data, query, permissions, schoolDetail }: {
+  module: PlatformModule; data: Row; query: ReportQuery; permissions: string[]; schoolDetail?: unknown;
 }) {
   if (module === 'overview') return <Overview data={data} />;
   if (module === 'analytics') return <Analytics data={data} />;
@@ -228,11 +227,6 @@ export function PlatformReport({ module, data, query, email, permissions, school
       <MetricGrid cards={[[ 'Free trial','240 hours'], ...Object.values(SUBSCRIPTION_PLANS)
         .map(plan => [prettify(plan.id), `${amount(plan.amountPaise)} · ${plan.durationHours} hours`] as [string, string])]} />
       <p className={styles.muted}>Manual renewal. Each subscription covers the Student and authorized linked Parents.</p>
-    </Card>
-    <Card title="Account security">
-      <p className={styles.securityStatus}><ShieldCheck size={19} aria-hidden="true" /> Active · Native AAL2 · Verified authenticator</p>
-      <p className={styles.muted}>{email}</p>
-      <PlatformSessionControls />
     </Card>
   </>;
   return <Directory module={module} data={data} query={query} permissions={permissions} schoolDetail={record(schoolDetail)} />;

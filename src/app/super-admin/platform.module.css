@@ -149,3 +149,7 @@
 
 .securityForm .lifecycleConfirmation { display: flex; align-items: flex-start; gap: .5rem; }
 .securityForm .lifecycleConfirmation input { width: auto; min-height: 0; margin: .18rem 0 0; }
+
+.passwordField { display: grid; gap: .35rem; }
+.passwordField button { justify-self: start; }
+.securityForm select { width: 100%; padding: .55rem .65rem; font: inherit; }

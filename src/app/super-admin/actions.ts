@@ -119,7 +119,7 @@ export async function revokePlatformSessions(_: { message: string }, form: FormD
   const access = await readPlatformAccess();
   const password = formString(form, 'password');
   const code = formString(form, 'totp');
-  if (!access?.identity.permissions.includes('settings') || !hasPlatformPasswordLength(password) || !isTotp(code)) return failed;
+  if (!access || !hasPlatformPasswordLength(password) || !isTotp(code)) return failed;
   const staged = isolatedPlatformAuth();
   let keepSession = false;
   try {
