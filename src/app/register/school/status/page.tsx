@@ -1,102 +1,45 @@
-import Link from 'next/link';
-import { CheckCircle2, Clock, ShieldCheck } from 'lucide-react';
-import { registrationStatus } from '@/lib/onboarding/database';
-import { AuthShell } from '@/components/auth/auth-shell';
-import { AuthAlert } from '@/components/auth/auth-primitives';
-import shellStyles from '@/components/auth/auth-shell.module.css';
-import { ApplicantMfa } from './mfa-form';
+import { registrationClient, registrationOrigin } from '@/lib/onboarding/registration-server';
+import { RegistrationSetup } from './registration-setup';
+import LegacyRegistrationStatus from './legacy-status';
 
 export const dynamic = 'force-dynamic';
 
-export default async function RegistrationStatus({
-  searchParams,
-}: {
-  searchParams: Promise<{ id?: string }>;
+export default async function RegistrationStatus({ searchParams }: {
+  searchParams: Promise<{ id?: string; notice?: string }>;
 }) {
-  const { id } = await searchParams;
-  const validId = Boolean(id && /^[0-9a-f-]{36}$/i.test(id));
-  const status = validId && id ? await registrationStatus(id).catch(() => null) : null;
-
-  return (
-    <AuthShell
-      tone="security"
-      illustration="recovery"
-      headline={
-        <>
-          School registration
-          <br />
-          &amp; MFA setup.
-        </>
+  const query = await searchParams;
+  if (query.id) return <LegacyRegistrationStatus searchParams={Promise.resolve(query)} />;
+  let view: 'resume' | 'password' | 'totp' | 'active' = 'resume';
+  let code: string | undefined;
+  let name: string | undefined;
+  let contactEmail: string | undefined;
+  let hasVerifiedFactor = false;
+  let hasAal2 = false;
+  if (registrationOrigin()) {
+    try {
+      const client = await registrationClient();
+      const claims = (await client.auth.getClaims()).data?.claims;
+      if (claims) {
+        const recovery = (await client.rpc('self_service_school_status', { p_proof: 'recovery' })).data;
+        if (recovery) {
+          view = 'password';
+          name = recovery.name;
+          contactEmail = recovery.contactEmail;
+          hasVerifiedFactor = (await client.auth.mfa.listFactors()).data?.totp.some(f => f.status === 'verified') ?? false;
+        } else {
+          const setup = (await client.rpc('self_service_school_status', { p_proof: 'password' })).data;
+          if (setup) {
+            view = setup.code ? 'active' : 'totp';
+            code = setup.code ?? undefined;
+            hasAal2 = claims.aal === 'aal2';
+            if (view === 'totp' && setup.factor) {
+              hasVerifiedFactor = (await client.auth.mfa.listFactors()).data?.totp.some(f => f.id === setup.factor && f.status === 'verified') ?? false;
+            }
+          }
+        }
       }
-      description="Confirm your school application status and enroll your authenticator."
-      trustNote="Founding admin MFA check"
-      backHref="/register/school"
-      backLabel="School registration"
-      kicker="REGISTRATION STATUS"
-      title="Registration & MFA status"
-      subtitle="Verify your application and complete authenticator enrollment."
-      cardIcon={<ShieldCheck size={18} />}
-      footer={
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-          <span>Already verified?</span>
-          <Link href="/login/staff?role=admin" className={shellStyles.labelAction}>
-            Proceed to Admin sign-in &rarr;
-          </Link>
-        </div>
-      }
-    >
-      <div className={shellStyles.formStack}>
-        {!validId ? (
-          <AuthAlert variant="error" title="Missing reference" role="alert">
-            A valid registration reference is required to view this status page.
-          </AuthAlert>
-        ) : !status ? (
-          <AuthAlert variant="warning" title="Authentication required">
-            Sign in with the confirmed applicant account to view this registration. Local authentication may be disabled.
-          </AuthAlert>
-        ) : (
-          <>
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '12px 14px',
-                borderRadius: '11px',
-                border: '1px solid #e2e8f0',
-                background: '#f8fafc',
-              }}
-            >
-              <div>
-                <span style={{ display: 'block', fontSize: '11.5px', fontWeight: 600, color: '#64748b' }}>
-                  Application status
-                </span>
-                <strong style={{ fontSize: '14.5px', fontWeight: 700, color: '#0f172a', textTransform: 'capitalize' }}>
-                  {status.status}
-                </strong>
-              </div>
-              <span
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  padding: '4px 10px',
-                  borderRadius: '999px',
-                  fontSize: '11.5px',
-                  fontWeight: 700,
-                  background: status.status === 'pending' ? '#fef3c7' : '#d1fae5',
-                  color: status.status === 'pending' ? '#b45309' : '#047857',
-                }}
-              >
-                {status.status === 'pending' ? <Clock size={13} /> : <CheckCircle2 size={13} />}
-                <span>{status.status === 'pending' ? 'MFA Setup Pending' : status.status}</span>
-              </span>
-            </div>
-
-            {status.status === 'pending' && id && <ApplicantMfa registration={id} />}
-          </>
-        )}
-      </div>
-    </AuthShell>
-  );
+    } catch { /* Public status renders a neutral resume form on unavailable sessions. */ }
+  }
+  return <RegistrationSetup view={view} code={code} name={name} contactEmail={contactEmail}
+    hasVerifiedFactor={hasVerifiedFactor} hasAal2={hasAal2} expired={query.notice === 'expired'} />;
 }

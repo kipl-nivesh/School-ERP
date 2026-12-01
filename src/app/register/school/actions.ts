@@ -1,56 +1,33 @@
 'use server';
 
-import { validateSchoolRegistration } from '@/lib/onboarding/service';
-import { submitRegistration } from '@/lib/onboarding/database';
-import type { SchoolRegistrationInput } from '@/lib/onboarding/types';
+import { field, isRegistrationEmail, readSchoolDetails } from '@/lib/onboarding/registration';
+import { requestVerification } from '@/lib/onboarding/registration-server';
 
 export interface RegistrationActionState {
   status: 'idle' | 'success' | 'error';
-  registrationId?: string;
-  schoolCode?: string;
   message?: string;
   errors?: Record<string, string>;
 }
 
-export async function registerSchoolAction(
-  _prevState: RegistrationActionState,
-  formData: FormData
-): Promise<RegistrationActionState> {
-  const input: SchoolRegistrationInput = {
-    schoolName: (formData.get('schoolName') as string || '').trim(),
-    schoolCode: (formData.get('schoolCode') as string || '').trim().toUpperCase(),
-    schoolEmail: (formData.get('schoolEmail') as string || '').trim(),
-    contactNumber: (formData.get('contactNumber') as string || '').trim(),
-    addressLine: (formData.get('addressLine') as string || '').trim(),
-    city: (formData.get('city') as string || '').trim(),
-    state: (formData.get('state') as string || '').trim(),
-    postalCode: (formData.get('postalCode') as string || '').trim(),
-    adminName: (formData.get('adminName') as string || '').trim(),
-    adminEmail: (formData.get('adminEmail') as string || '').trim(),
-  };
+const neutral: RegistrationActionState = {
+  status: 'success',
+  message: 'If registration is available for that address, check the primary Admin inbox. Open the newest email in this browser. Wait at least two minutes before requesting another link.',
+};
 
-  const validation = validateSchoolRegistration(input);
-  if (!validation.isValid) {
-    return {
-      status: 'error',
-      errors: validation.errors,
-      message: 'Please resolve the highlighted validation errors.',
-    };
-  }
+export async function registerSchoolAction(_: RegistrationActionState, form: FormData): Promise<RegistrationActionState> {
+  if (field(form, 'website')) return neutral;
+  const { adminEmail, details, errors } = readSchoolDetails(form);
+  if (Object.keys(errors).length) return { status: 'error', errors, message: 'Check the highlighted fields.' };
+  try { await requestVerification(adminEmail, details); }
+  catch { /* The result must not disclose account existence or mail delivery. */ }
+  return neutral;
+}
 
-  try {
-    const result = await submitRegistration(input);
-    return {
-      status: 'success',
-      registrationId: result.registration_id,
-      schoolCode: result.school_code,
-      message: 'Registration application submitted successfully! Your application is pending verification.',
-    };
-  } catch {
-    const message = 'Registration is unavailable. Please try again later.';
-    return {
-      status: 'error',
-      message,
-    };
-  }
+export async function resendSchoolVerification(_: RegistrationActionState, form: FormData): Promise<RegistrationActionState> {
+  const email = field(form, 'adminEmail').trim().toLowerCase();
+  if (!isRegistrationEmail(email)) return { status: 'error', message: 'Enter a valid primary Admin email.' };
+  if (field(form, 'website')) return neutral;
+  try { await requestVerification(email); }
+  catch { /* Keep the response the same for unknown and existing accounts. */ }
+  return neutral;
 }

@@ -142,10 +142,10 @@ export default function Home() {
             </div>
 
             <div className={styles.ctaRow}>
-              <a href="#workspaces" className={styles.primaryCta}>
-                <span>Access School Portals</span>
+              <Link href="/register/school" className={styles.primaryCta} prefetch={false}>
+                <span>Register Your School</span>
                 <ArrowRight size={16} aria-hidden="true" />
-              </a>
+              </Link>
               <Link href="/admin/dashboard" className={styles.secondaryCta}>
                 <Play size={14} fill="currentColor" aria-hidden="true" />
                 <span>Explore Demo</span>
