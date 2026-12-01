@@ -38,6 +38,9 @@ export default async function PlatformModulePage({
   });
   if (error?.code === '42501') notFound();
   if (!error && !data && query.id) notFound();
+  const schoolDetail = module === 'schools' && query.id && data && !error
+    ? await access.client.rpc('platform_school_detail', { p_school: query.id })
+    : null;
   return (
     <>
       <div className={styles.pageTitle}>
@@ -46,7 +49,7 @@ export default async function PlatformModulePage({
       </div>
       {error || !data ? <section className={styles.card} role="alert">Platform data is unavailable. Try refreshing the page.</section>
         : <PlatformReport module={module} data={data} query={query} email={access.identity.email}
-            permissions={access.identity.permissions} />}
+            permissions={access.identity.permissions} schoolDetail={schoolDetail?.data} />}
     </>
   );
 }

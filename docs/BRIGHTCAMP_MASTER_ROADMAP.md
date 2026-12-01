@@ -17,10 +17,11 @@ This roadmap records the confirmed release order. The existing implementation an
 1. Student Subscription Backend — completed and deployed in PR #21. Production enforcement remains off.
 2. Subscription UI Redesign — completed and deployed in PR #22.
 3. BRIGHTCAMP Super Admin Portal — deployed in PR #23.
-4. **New School Onboarding** — current phase. Free self-service activation requires verified primary Admin email, password setup, and native TOTP. See the [onboarding runbook](BRIGHTCAMP_SELF_SERVICE_ONBOARDING_RUNBOOK.md).
-5. Razorpay UPI Payment Gateway Integration.
-6. Final ERP Integration & Security Testing.
-7. Commercial Launch.
+4. New School Onboarding — deployed in PR #27. Free self-service activation requires verified primary Admin email, password setup, and native TOTP. See the [onboarding runbook](BRIGHTCAMP_SELF_SERVICE_ONBOARDING_RUNBOOK.md).
+5. School Lifecycle Management — see the [operations runbook](BRIGHTCAMP_SCHOOL_LIFECYCLE_RUNBOOK.md).
+6. Razorpay UPI Payment Gateway Integration.
+7. Final ERP Integration & Security Testing.
+8. Commercial Launch.
 
 ## Future platform account administration
 
