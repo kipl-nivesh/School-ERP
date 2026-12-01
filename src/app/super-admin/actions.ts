@@ -1,5 +1,7 @@
 'use server';
 
+import { revalidatePath } from 'next/cache';
+import { isStaffUuid } from '@/lib/staff/contracts';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { formString, isolatedPlatformAuth, isEmail, isTotp, platformClient, platformEnabled, readPlatformAccess } from '@/lib/platform/server';
@@ -137,5 +139,46 @@ export async function revokePlatformSessions(_: { message: string }, form: FormD
     return failed;
   } finally {
     if (!keepSession) await staged.auth.signOut({ scope: 'local' }).catch(() => undefined);
+  }
+}
+
+export async function changeSchoolStatus(_: { message: string; success: boolean }, form: FormData) {
+  const failed = { message: 'The status update could not be verified. Check your password and current authenticator code.', success: false };
+  const access = await readPlatformAccess();
+  const school = formString(form, 'school');
+  const status = formString(form, 'status');
+  const version = formString(form, 'version');
+  const reason = formString(form, 'reason').trim();
+  const password = formString(form, 'password');
+  const code = formString(form, 'totp');
+  if (!access?.identity.permissions.includes('schools') || !access.identity.permissions.includes('schools.lifecycle')) return failed;
+  if (!isStaffUuid(school) || !['active', 'suspended'].includes(status) || !/^\d{1,19}$/.test(version) ||
+      reason.length < 3 || reason.length > 500 || formString(form, 'confirmed') !== 'yes') {
+    return { message: 'Confirm the status change and enter a reason of 3 to 500 characters.', success: false };
+  }
+  if (!hasPlatformPasswordLength(password) || !isTotp(code)) return failed;
+
+  const staged = isolatedPlatformAuth();
+  try {
+    const login = await staged.auth.signInWithPassword({ email: access.identity.email, password });
+    if (login.error || login.data.user.id !== access.identity.id) return failed;
+    const state = await staged.rpc('platform_login_state');
+    if (state.error || !state.data?.factor || state.data.pending) return failed;
+    if ((await staged.auth.mfa.challengeAndVerify({ factorId: state.data.factor, code })).error) return failed;
+    const result = await staged.rpc('platform_change_school_status', {
+      p_school: school, p_status: status, p_reason: reason, p_confirm: true, p_version: version,
+    });
+    if (result.error?.code === '40001') {
+      revalidatePath('/super-admin/schools');
+      return { message: 'The school status changed. Review the updated status before trying again.', success: false };
+    }
+    if (result.error || !result.data) return failed;
+    revalidatePath('/super-admin/schools');
+    revalidatePath('/super-admin');
+    return { message: result.data.changed ? 'School status updated.' : 'The school already has this status.', success: true };
+  } catch {
+    return failed;
+  } finally {
+    await staged.auth.signOut({ scope: 'local' }).catch(() => undefined);
   }
 }

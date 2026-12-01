@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { ArrowRight, FileSearch, LockKeyhole, ShieldCheck } from 'lucide-react';
 import { SUBSCRIPTION_PLANS } from '@/lib/subscription/contracts';
 import { PlatformSessionControls } from './auth-forms';
+import { SchoolLifecycleForm } from './school-lifecycle-form';
 import type { PlatformModule } from './modules';
 import styles from './platform.module.css';
 
@@ -149,7 +150,9 @@ function href(module: PlatformModule, query: Partial<ReportQuery>) {
   return '/super-admin/' + module + (params.size ? '?' + params : '');
 }
 
-function Directory({ module, data, query, permissions }: { module: PlatformModule; data: Row; query: ReportQuery; permissions: string[] }) {
+function Directory({ module, data, query, permissions, schoolDetail }: {
+  module: PlatformModule; data: Row; query: ReportQuery; permissions: string[]; schoolDetail: Row;
+}) {
   const schoolScoped = module === 'students' || module === 'subscriptions' || module === 'transactions';
   const columns = module === 'schools' ? schoolColumns : module === 'students' ? studentColumns :
     module === 'subscriptions' ? subscriptionColumns : module === 'transactions' ? transactionColumns : auditColumns;
@@ -158,9 +161,26 @@ function Directory({ module, data, query, permissions }: { module: PlatformModul
   const base = href(module, {});
   if (query.id && ['schools','students','subscriptions'].includes(module)) return <>
     <Link className={styles.back} href={href(module, { ...query, id: '' })}>Back to directory</Link>
-    <RecordDetail title={str(data.name) || str(data.student)} row={data} columns={columns} />
+    <RecordDetail title={str(data.name) || str(data.student)}
+      row={module === 'schools' ? { ...data, ...schoolDetail } : data}
+      columns={module === 'schools' ? [...columns, ['email','Contact email'],['phone','Contact phone'],
+        ['timezone_status','Timezone verification'],['teacher_count','Teachers'],['accountant_count','Accountants'],['parent_count','Parents']] : columns} />
     {module === 'schools' ? <>
-      <MetricGrid cards={entitlement.map(status => [prettify(status), cell(record(data.distribution)[status] ?? 0)])} />
+      <Card title="Student subscription summary">
+        <MetricGrid cards={entitlement.map(status => [prettify(status), cell(record(data.distribution)[status] ?? 0)])} />
+      </Card>
+      {schoolDetail.version ? <>
+        <DataTable title={schoolDetail.staff_truncated ? 'Authorized staff · first 50' : 'Authorized staff'}
+          items={rows(schoolDetail.staff_members).map(member => ({ ...member, designation: member.primary_admin === true
+            ? 'Primary Admin' : member.admin_manager === true ? 'Manages school Admins' : '—' }))}
+          columns={[[ 'name','Name'],['role','Role'],['designation','Designation']]} />
+        <DataTable title="Status history · latest 50" items={rows(schoolDetail.history)}
+          columns={[[ 'occurred_at','Time'],['actor_id','Platform actor ID'],['previous_status','Previous status'],['status','New status'],['reason','Reason']]} />
+        {permissions.includes('schools.lifecycle') && (schoolDetail.status === 'active' || schoolDetail.status === 'suspended') &&
+          <Card title="School access">
+            <SchoolLifecycleForm school={query.id} name={str(data.name)} status={schoolDetail.status} version={str(schoolDetail.version)} />
+          </Card>}
+      </> : <p role="status">School contact, staff and lifecycle details are currently unavailable.</p>}
       {permissions.includes('students') && <Link className={styles.back} href={href('students', { school: str(data.id) })}>View this school’s students <ArrowRight size={16} /></Link>}
       {permissions.includes('transactions') && <Link className={styles.back} href={href('transactions', { school: str(data.id) })}>View this school’s transactions <ArrowRight size={16} /></Link>}
     </> : Array.isArray(data.renewals) &&
@@ -194,8 +214,8 @@ function Directory({ module, data, query, permissions }: { module: PlatformModul
   </>;
 }
 
-export function PlatformReport({ module, data, query, email, permissions }: {
-  module: PlatformModule; data: Row; query: ReportQuery; email: string; permissions: string[];
+export function PlatformReport({ module, data, query, email, permissions, schoolDetail }: {
+  module: PlatformModule; data: Row; query: ReportQuery; email: string; permissions: string[]; schoolDetail?: unknown;
 }) {
   if (module === 'overview') return <Overview data={data} />;
   if (module === 'analytics') return <Analytics data={data} />;
@@ -215,5 +235,5 @@ export function PlatformReport({ module, data, query, email, permissions }: {
       <PlatformSessionControls />
     </Card>
   </>;
-  return <Directory module={module} data={data} query={query} permissions={permissions} />;
+  return <Directory module={module} data={data} query={query} permissions={permissions} schoolDetail={record(schoolDetail)} />;
 }
