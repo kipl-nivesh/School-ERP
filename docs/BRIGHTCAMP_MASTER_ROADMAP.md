@@ -19,18 +19,19 @@ This roadmap records the confirmed release order. The existing implementation an
 3. BRIGHTCAMP Super Admin Portal — deployed in PR #23.
 4. New School Onboarding — deployed in PR #27. Free self-service activation requires verified primary Admin email, password setup, and native TOTP. See the [onboarding runbook](BRIGHTCAMP_SELF_SERVICE_ONBOARDING_RUNBOOK.md).
 5. School Lifecycle Management — see the [operations runbook](BRIGHTCAMP_SCHOOL_LIFECYCLE_RUNBOOK.md).
-6. Razorpay UPI Payment Gateway Integration.
-7. Final ERP Integration & Security Testing.
-8. Commercial Launch.
+6. Super Admin Account Management — see the [platform owner runbook](BRIGHTCAMP_PLATFORM_OWNER_RUNBOOK.md).
+7. Razorpay UPI Payment Gateway Integration.
+8. Final ERP Integration & Security Testing.
+9. Commercial Launch.
 
-## Future platform account administration
+## Platform account administration
 
-- Add Super Admin account management with explicit platform permissions, native TOTP, fresh password and MFA checks for sensitive changes, session revocation, and audit records.
-- Support verified email changes with proof of control of the new address, notification to the previous address, and revocation of older sessions.
-- Support additional platform administrators through individually approved grants and least-privilege roles. Keep platform roles separate from school memberships.
-- Support ownership transfer with explicit approval, a verified and MFA-enrolled successor, an atomic handover that preserves an active owner, and a complete audit trail.
+- Super Admin account management requires explicit platform permissions, native TOTP, fresh password and MFA checks for sensitive changes, session revocation, and audit records.
+- Verified email changes require confirmation at both addresses and revoke older sessions.
+- Additional platform administrators receive individually approved grants and least-privilege roles. Keep platform roles separate from school memberships.
+- Ownership transfer requires explicit approval, a verified and MFA-enrolled successor, an atomic handover that preserves an active owner, and a complete audit trail.
 
-These are follow-up capabilities. The confirmed release order above still governs New School Onboarding and Razorpay.
+Razorpay remains disconnected until its own release gates pass.
 
 ## Phase 1 terms and rollout
 

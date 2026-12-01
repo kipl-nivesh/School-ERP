@@ -14,7 +14,7 @@ export function PlatformShell({ permissions, email, children }: { permissions: s
   const drawer = useRef<HTMLDetailsElement>(null);
   const navigation = (
     <nav aria-label="Platform modules">
-      {Object.keys(modules).filter(isModule).filter(key => permissions.includes(key)).map(key => {
+      {Object.keys(modules).filter(isModule).filter(key => key === 'settings' || permissions.includes(key)).map(key => {
         const { title, icon: Icon } = modules[key];
         const href = `/super-admin/${key}`;
         return <Link key={key} href={href} prefetch={false} aria-current={pathname === href ? 'page' : undefined}

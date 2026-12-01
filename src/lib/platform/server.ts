@@ -14,12 +14,12 @@ export function platformClient(writable = false, recovery = false) {
   });
 }
 
-export function isolatedPlatformAuth(privileged = false) {
+export function isolatedPlatformAuth(privileged = false, flowType: 'implicit' | 'pkce' = 'implicit') {
   const { url, publishableKey } = requireSupabasePublicConfiguration();
   const key = privileged ? process.env.SUPABASE_SERVICE_ROLE_KEY : publishableKey;
   if (!key) throw new Error('Platform Auth configuration unavailable');
   return createClient(url, key, {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, flowType },
     global: { fetch: (input, init) => fetch(input, { ...init, cache: 'no-store', redirect: 'error' }) },
   });
 }

@@ -5,12 +5,13 @@ import { cookies } from 'next/headers';
 import { requireSupabasePublicConfiguration } from './config';
 
 /** Request-scoped factory. Enable writes only inside a response-capable Server Action/Route Handler. */
-export async function createServerSupabaseClient(options: { cookieWrites?: 'read-only' | 'allowed'; httpOnlyCookies?: boolean; staffRecovery?: boolean; platform?: 'workspace' | 'recovery'; schoolRegistration?: boolean } = {}) {
+export async function createServerSupabaseClient(options: { cookieWrites?: 'read-only' | 'allowed'; httpOnlyCookies?: boolean; staffRecovery?: boolean; platform?: 'workspace' | 'recovery' | 'replacement'; schoolRegistration?: boolean } = {}) {
   const { url, publishableKey } = requireSupabasePublicConfiguration();
   const origin = new URL(url).origin;
   const cookieStore = await cookies();
   const isSecure = process.env.NODE_ENV === 'production' && process.env.COOKIE_SECURE !== 'false';
   const scopedCookie = options.schoolRegistration ? { name: 'brightcamp-school-registration', path: '/register/school' }
+    : options.platform === 'replacement' ? { name: 'brightcamp-platform-replacement', path: '/super-admin/settings' }
     : options.platform === 'workspace' ? { name: 'brightcamp-platform', path: '/super-admin' }
     : options.platform === 'recovery' ? { name: 'brightcamp-platform-recovery', path: '/super-admin/recovery' } : null;
   return createServerClient(url, publishableKey, {

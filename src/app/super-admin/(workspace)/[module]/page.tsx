@@ -1,6 +1,7 @@
 import { notFound, redirect } from 'next/navigation';
 import { isStaffUuid } from '@/lib/staff/contracts';
 import { readPlatformAccess } from '@/lib/platform/server';
+import { AccountSettings } from '../../account-settings';
 import { isModule, modules } from '../../modules';
 import { PlatformReport, type ReportQuery } from '../../report';
 import styles from '../../platform.module.css';
@@ -20,7 +21,19 @@ export default async function PlatformModulePage({
   const access = await readPlatformAccess();
   if (!access) redirect('/super-admin/login');
   const { module } = await params;
-  if (!isModule(module) || !access.identity.permissions.includes(module)) notFound();
+  if (!isModule(module) || (module !== 'settings' && !access.identity.permissions.includes(module))) notFound();
+  if (module === 'settings') {
+    const account = await access.client.rpc('platform_account_settings');
+    if (account.error || !account.data) return <section className={styles.card} role="alert">Account settings are unavailable.</section>;
+    const invites = account.data.owner ? await access.client.rpc('platform_invitation_directory') : null;
+    const settings = access.identity.permissions.includes('settings') ? await access.client.rpc('platform_read', { p_module: 'settings' }) : null;
+    return <>
+      <div className={styles.pageTitle}><h1>Settings</h1><p>{modules.settings.description}</p></div>
+      {settings?.data && <PlatformReport module="settings" data={settings.data} query={{q:'',status:'',school:'',id:'',page:1,from:null,to:null}}
+        permissions={access.identity.permissions} />}
+      <AccountSettings data={account.data} invites={invites?.data ?? []} identity={access.identity} />
+    </>;
+  }
   const values = await searchParams;
   const query: ReportQuery = {
     q: typeof values.q === 'string' ? values.q.trim().slice(0, 120) : '',
@@ -48,7 +61,7 @@ export default async function PlatformModulePage({
         <p>{modules[module].description}</p>
       </div>
       {error || !data ? <section className={styles.card} role="alert">Platform data is unavailable. Try refreshing the page.</section>
-        : <PlatformReport module={module} data={data} query={query} email={access.identity.email}
+        : <PlatformReport module={module} data={data} query={query}
             permissions={access.identity.permissions} schoolDetail={schoolDetail?.data} />}
     </>
   );
