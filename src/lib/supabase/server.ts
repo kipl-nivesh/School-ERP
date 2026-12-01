@@ -5,19 +5,20 @@ import { cookies } from 'next/headers';
 import { requireSupabasePublicConfiguration } from './config';
 
 /** Request-scoped factory. Enable writes only inside a response-capable Server Action/Route Handler. */
-export async function createServerSupabaseClient(options: { cookieWrites?: 'read-only' | 'allowed'; httpOnlyCookies?: boolean; staffRecovery?: boolean; platform?: 'workspace' | 'recovery' } = {}) {
+export async function createServerSupabaseClient(options: { cookieWrites?: 'read-only' | 'allowed'; httpOnlyCookies?: boolean; staffRecovery?: boolean; platform?: 'workspace' | 'recovery'; schoolRegistration?: boolean } = {}) {
   const { url, publishableKey } = requireSupabasePublicConfiguration();
   const origin = new URL(url).origin;
   const cookieStore = await cookies();
   const isSecure = process.env.NODE_ENV === 'production' && process.env.COOKIE_SECURE !== 'false';
-  const platformCookie = options.platform === 'workspace' ? { name: 'brightcamp-platform', path: '/super-admin' }
+  const scopedCookie = options.schoolRegistration ? { name: 'brightcamp-school-registration', path: '/register/school' }
+    : options.platform === 'workspace' ? { name: 'brightcamp-platform', path: '/super-admin' }
     : options.platform === 'recovery' ? { name: 'brightcamp-platform-recovery', path: '/super-admin/recovery' } : null;
   return createServerClient(url, publishableKey, {
-    ...(options.httpOnlyCookies || options.staffRecovery || platformCookie ? {
+    ...(options.httpOnlyCookies || options.staffRecovery || scopedCookie ? {
       cookieOptions: { httpOnly: true, secure: isSecure, sameSite: 'lax' as const,
-        ...(platformCookie ?? (options.staffRecovery ? { name: 'brightcamp-staff-recovery', path: '/login/staff/recover' } : { path: '/' })) },
+        ...(scopedCookie ?? (options.staffRecovery ? { name: 'brightcamp-staff-recovery', path: '/login/staff/recover' } : { path: '/' })) },
     } : {}),
-    ...(options.staffRecovery || options.platform === 'recovery' ? { auth: { experimental: { appendPkceFlowIdToRedirects: true } } } : {}),
+    ...(options.staffRecovery || options.platform === 'recovery' || options.schoolRegistration ? { auth: { experimental: { appendPkceFlowIdToRedirects: true } } } : {}),
     cookies: {
       getAll: () => cookieStore.getAll(),
       setAll: (updates) => {
